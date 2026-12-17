@@ -18,9 +18,11 @@ export function Layout() {
   const [localVlmPercent, setLocalVlmPercent] = useState(0)
   const [isIdle, setIsIdle] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+
   const videoRef = useRef<HTMLVideoElement>(null)
   const videoContainerRef = useRef<HTMLDivElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!isVideoMode) {
@@ -49,13 +51,16 @@ export function Layout() {
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
   }, [])
 
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      videoContainerRef.current?.requestFullscreen().catch(err => console.error(err))
-    } else {
-      document.exitFullscreen()
+  // Close sidebar on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isSidebarOpen) {
+        setIsSidebarOpen(false)
+      }
     }
-  }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isSidebarOpen])
 
   const { data: status } = useQuery({
     queryKey: ['status'],
@@ -77,54 +82,86 @@ export function Layout() {
   }, [status?.volume])
 
   return (
-    <div 
+    <div
       className={cn(
         "flex h-screen w-full flex-col bg-background text-foreground overflow-hidden transition-all duration-500",
         isVideoMode && isIdle && isFullscreen ? "cursor-none" : ""
       )}
     >
-      <header className="flex h-14 shrink-0 items-center justify-between border-b bg-card px-6 relative z-10">
-        <div className="flex items-center gap-2 font-semibold">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="lucide lucide-play"
-            >
-              <polygon points="6 3 20 12 6 21 6 3" />
-            </svg>
-          </div>
-          VLC Web Modern
+      <header className="flex h-14 shrink-0 items-center justify-between border-b bg-card px-4 relative z-10">
+        <div className="flex items-center gap-3 font-semibold">
+          {/* Mobile menu button */}
+          <button
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="lg:hidden flex h-10 w-10 items-center justify-center rounded-lg bg-muted hover:bg-muted/80 text-muted-foreground transition-colors"
+            aria-label="Toggle menu"
+            aria-expanded={isSidebarOpen}
+          >
+            {isSidebarOpen ? (
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            ) : (
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-menu"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+            )}
+          </button>
+          <span className="hidden sm:block">VLC Web Modern</span>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+        </div>
       </header>
 
       {/* Main Content Area */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden relative">
+        {/* Mobile sidebar overlay */}
+        {isSidebarOpen && (
+          <div
+            className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+            onClick={() => setIsSidebarOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+
         {/* Sidebar Navigation */}
-        <aside className="w-64 shrink-0 border-r bg-muted/30 flex flex-col justify-between">
+        <aside
+          ref={sidebarRef}
+          className={cn(
+            "lg:w-64 lg:shrink-0 lg:border-r bg-muted/30 flex flex-col justify-between transition-transform duration-300 ease-in-out z-50",
+            "lg:translate-x-0",
+            isSidebarOpen ? "translate-x-0" : "-translate-x-full",
+            "lg:static fixed inset-y-0 left-0 w-64"
+          )}
+        >
           {/* Navigation */}
           <nav className="flex flex-col gap-1 p-4 relative z-20">
-            <NavItem label="Now Playing" active={activeTab === 'now-playing'} onClick={() => setActiveTab('now-playing')} />
-            <NavItem label="Playlist" active={activeTab === 'playlist'} onClick={() => setActiveTab('playlist')} />
-            <NavItem label="Browse Media" active={activeTab === 'browse'} onClick={() => setActiveTab('browse')} />
-            <NavItem label="Settings" active={activeTab === 'settings'} onClick={() => setActiveTab('settings')} />
+            <NavItem
+              label="Now Playing"
+              active={activeTab === 'now-playing'}
+              onClick={() => { setActiveTab('now-playing'); setIsSidebarOpen(false); }}
+            />
+            <NavItem
+              label="Playlist"
+              active={activeTab === 'playlist'}
+              onClick={() => { setActiveTab('playlist'); setIsSidebarOpen(false); }}
+            />
+            <NavItem
+              label="Browse Media"
+              active={activeTab === 'browse'}
+              onClick={() => { setActiveTab('browse'); setIsSidebarOpen(false); }}
+            />
+            <NavItem
+              label="Settings"
+              active={activeTab === 'settings'}
+              onClick={() => { setActiveTab('settings'); setIsSidebarOpen(false); }}
+            />
           </nav>
-          
-          <div className="p-4 text-xs text-muted-foreground/60 font-medium">
+
+          <div className="p-4 text-xs text-muted-foreground/60 font-medium border-t">
             v1.2.0
           </div>
         </aside>
 
         {/* Main Content Area */}
-        <div className="flex-1 overflow-hidden bg-card/30 relative">
+        <div className="flex-1 overflow-hidden bg-card/30 relative lg:ml-64">
           
           {/* Global Ambient Background Art */}
           {!isVideoMode && artworkUrl && (
@@ -179,13 +216,11 @@ export function Layout() {
                       "absolute bottom-0 w-full transition-transform duration-500 z-50",
                       isIdle ? "translate-y-full" : "translate-y-0"
                     )}>
-                      <ControlBar 
-                        isVideoMode={isVideoMode} 
+                      <ControlBar
+                        isVideoMode={isVideoMode}
                         onToggleVideo={() => setIsVideoMode(true)}
-                        onToggleInfo={() => setShowMediaInfo(!showMediaInfo)}
                         localVlmPercent={localVlmPercent}
                         setLocalVlmPercent={setLocalVlmPercent}
-                        onToggleFullscreen={toggleFullscreen}
                       />
                     </div>
                  )}
@@ -224,13 +259,11 @@ export function Layout() {
         "relative transition-transform duration-500 z-50",
         isFullscreen ? "hidden" : "w-full"
       )}>
-        <ControlBar 
-          isVideoMode={isVideoMode} 
+        <ControlBar
+          isVideoMode={isVideoMode}
           onToggleVideo={() => setIsVideoMode(true)}
-          onToggleInfo={() => setShowMediaInfo(!showMediaInfo)}
           localVlmPercent={localVlmPercent}
           setLocalVlmPercent={setLocalVlmPercent}
-          onToggleFullscreen={toggleFullscreen}
           displayArtwork={displayArtwork}
         />
       </div>

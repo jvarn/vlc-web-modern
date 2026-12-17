@@ -1,7 +1,8 @@
 export function NowPlaying({ meta, albumArt }: { meta: any, albumArt?: string | null }) {
   if (!meta) return null
 
-  const title = meta.title || meta.filename || "No Media Playing"
+  const rawTitle = meta.filename || meta.title || "No Media Playing"
+  const title = rawTitle.replace(/\.[^/.]+$/, "") // Remove file extension
   const artist = meta.artist || ""
 
   return (

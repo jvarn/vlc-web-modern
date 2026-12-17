@@ -19,25 +19,21 @@ function findUriInPlaylist(node: VlcPlaylistNode, targetId: string): string | nu
   return null
 }
 
-export function ControlBar({ 
-  isVideoMode, 
+export function ControlBar({
+  isVideoMode,
   onToggleVideo,
-  onToggleInfo,
-  onToggleFullscreen,
   localVlmPercent,
   setLocalVlmPercent,
   displayArtwork
-}: { 
-  isVideoMode?: boolean, 
+}: {
+  isVideoMode?: boolean,
   onToggleVideo?: () => void,
-  onToggleInfo?: () => void,
-  onToggleFullscreen?: () => void,
   localVlmPercent: number,
   setLocalVlmPercent: React.Dispatch<React.SetStateAction<number>>,
   displayArtwork?: string | null
 }) {
   const queryClient = useQueryClient()
-  
+
   const { data: status } = useQuery({
     queryKey: ['status'],
     queryFn: fetchStatus,
@@ -54,9 +50,6 @@ export function ControlBar({
   // Decouple dragging from API polling
   const [isDraggingProgress, setIsDraggingProgress] = useState(false)
   const [localProgressPercent, setLocalProgressPercent] = useState(0)
-  
-  const [isDraggingVolume, setIsDraggingVolume] = useState(false)
-  const [localVolumePercent, setLocalVolumePercent] = useState(0)
 
   // Synthetic progress for VLM since status.time freezes when the main playlist pauses
   useEffect(() => {
@@ -81,14 +74,6 @@ export function ControlBar({
     },
   })
 
-  // Volume mutation separate because it takes a param
-  const volumeMutation = useMutation({
-    mutationFn: (val: number) => sendCommand('volume', val),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['status'] })
-    },
-  })
-  
 
   if (!status) return <div className="h-24 shrink-0 border-t bg-card" /> // Skeleton
 
@@ -128,7 +113,7 @@ export function ControlBar({
   return (
     <div className="flex h-24 shrink-0 items-center justify-between border-t bg-card px-6">
       {/* Current Media Info */}
-      <div className="flex w-1/3 items-center gap-4 overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/3 items-center gap-4 overflow-hidden">
         {displayArtwork ? (
           <img src={displayArtwork} alt="Album Art" className="h-14 w-14 rounded object-cover shadow-sm bg-muted" />
         ) : (
@@ -194,8 +179,8 @@ export function ControlBar({
         </div>
       </div>
 
-      {/* Playback Controls */}
-      <div className="flex w-1/3 flex-col items-center gap-2">
+      {/* Playback Controls - Centered */}
+      <div className="flex flex-1 flex-col items-center gap-2">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={() => mutation.mutate('pl_previous')}>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-skip-back"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></svg>
@@ -203,9 +188,9 @@ export function ControlBar({
           <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={() => skip(-skipAmount)}>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-rewind"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
           </Button>
-          <Button 
-            variant="default" 
-            size="icon" 
+          <Button
+            variant="default"
+            size="icon"
             className="h-10 w-10 rounded-full"
             onClick={() => {
               if (isVideoMode) {
@@ -234,12 +219,12 @@ export function ControlBar({
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-skip-forward"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg>
           </Button>
         </div>
-        
+
         <div className="flex w-full items-center gap-2 text-xs text-muted-foreground font-medium">
           <div className="w-10 text-right">{isVideoMode ? "Live" : formatTime(status.time)}</div>
-          <Slider 
-            value={[isVideoMode ? localVlmPercent : (isDraggingProgress ? localProgressPercent : progressPercent)]} 
-            max={100} 
+          <Slider
+            value={[isVideoMode ? localVlmPercent : (isDraggingProgress ? localProgressPercent : progressPercent)]}
+            max={100}
             step={1}
             onPointerDown={(e) => {
               // React 18 / Radix pointer events can bubble/interfere, stop propagation
@@ -266,41 +251,14 @@ export function ControlBar({
                 mutation.mutate(`seek&val=${seconds}`)
               }
             }}
-            className="w-full max-w-[400px]" 
+            className="w-full max-w-[400px]"
           />
           <div className="w-10">{formatTime(status.length || 0)}</div>
         </div>
       </div>
 
-      {/* Volume / Extra Controls */}
-      <div className="flex w-1/3 items-center justify-end gap-3">
-        {isVideoMode && (
-          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground mr-1" onClick={onToggleFullscreen} aria-label="Fullscreen">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-maximize"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-          </Button>
-        )}
-        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground mr-2" onClick={onToggleInfo} aria-label="Media Info">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-info"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-        </Button>
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-volume-2 text-muted-foreground"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        <Slider 
-          value={[isDraggingVolume ? localVolumePercent : status.volume / 2.56]} // Convert 0-256 (VLC max native volume) to 0-100%
-          max={100} 
-          step={1} 
-          className="w-24" 
-          onPointerDown={(e) => e.stopPropagation()}
-          onValueChange={(vals) => {
-             setIsDraggingVolume(true)
-             setLocalVolumePercent(vals[0])
-          }}
-          onValueCommit={(vals) => {
-             setIsDraggingVolume(false)
-             // Let's scale standard volume 0-100% to 0-256. 256 is 100%, 512 is 200%.
-             const vlcVolume = Math.round(vals[0] * 2.56)
-             volumeMutation.mutate(vlcVolume)
-          }}
-        />
-      </div>
+      {/* Right spacer to balance layout - hidden on mobile where left is hidden */}
+      <div className="hidden lg:w-1/3" />
     </div>
   )
 }
