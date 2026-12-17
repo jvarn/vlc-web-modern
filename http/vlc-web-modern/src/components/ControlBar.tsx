@@ -75,7 +75,7 @@ export function ControlBar({
   }, [isVideoMode])
 
   const mutation = useMutation({
-    mutationFn: (command: string) => sendCommand(command),
+    mutationFn: ({ command, val }: { command: string; val?: string | number }) => sendCommand(command, val),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['status'] })
     },
@@ -120,7 +120,7 @@ export function ControlBar({
     } else {
       if (status.length > 0) {
         const newSec = Math.max(0, Math.min(status.length, status.time + seconds))
-        mutation.mutate(`seek&val=${newSec}`)
+        mutation.mutate({ command: 'seek', val: newSec })
       }
     }
   }
@@ -197,7 +197,7 @@ export function ControlBar({
       {/* Playback Controls */}
       <div className="flex w-1/3 flex-col items-center gap-2">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={() => mutation.mutate('pl_previous')}>
+          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={() => mutation.mutate({ command: 'pl_previous' })}>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-skip-back"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></svg>
           </Button>
           <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={() => skip(-skipAmount)}>
@@ -217,7 +217,7 @@ export function ControlBar({
                   setIsVlmPlaying(true)
                 }
               } else {
-                mutation.mutate('pl_pause')
+                mutation.mutate({ command: 'pl_pause' })
               }
             }}
           >
@@ -230,7 +230,7 @@ export function ControlBar({
           <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={() => skip(skipAmount)}>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-fast-forward"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>
           </Button>
-          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={() => mutation.mutate('pl_next')}>
+          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" onClick={() => mutation.mutate({ command: 'pl_next' })}>
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-skip-forward"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg>
           </Button>
         </div>
@@ -263,7 +263,7 @@ export function ControlBar({
               } else if (status.length > 0) {
                 // Seek Main Playlist
                 const seconds = Math.floor((targetPercent / 100) * status.length)
-                mutation.mutate(`seek&val=${seconds}`)
+                mutation.mutate({ command: 'seek', val: seconds })
               }
             }}
             className="w-full max-w-[400px]" 
